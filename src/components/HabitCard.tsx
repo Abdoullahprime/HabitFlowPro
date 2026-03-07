@@ -16,16 +16,23 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, doneMap, uid, date 
   
   const isAllDone = total > 0 && done === total;
 
+  const activeSubhabits = habit.subhabits?.filter(sub => !sub.archived) || [];
+  const hasSubhabits = activeSubhabits.length > 0;
+
   return (
     <div className="bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-sm mb-4 active:scale-[0.99] transition-transform">
       <div className="p-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 flex-1 min-w-0">
-          <button 
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="p-2 hover:bg-zinc-100 rounded-xl transition-colors shrink-0"
-          >
-            {isExpanded ? <ChevronDown size={20} className="text-zinc-400" /> : <ChevronRight size={20} className="text-zinc-400" />}
-          </button>
+          {hasSubhabits ? (
+            <button 
+              onClick={() => setIsExpanded(!isExpanded)}
+              className="p-2 hover:bg-zinc-100 rounded-xl transition-colors shrink-0"
+            >
+              {isExpanded ? <ChevronDown size={20} className="text-zinc-400" /> : <ChevronRight size={20} className="text-zinc-400" />}
+            </button>
+          ) : (
+            <div className="w-10 h-10 shrink-0" />
+          )}
           
           <div 
             className={cn(
@@ -58,9 +65,9 @@ export const HabitCard: React.FC<HabitCardProps> = ({ habit, doneMap, uid, date 
         </div>
       </div>
 
-      {isExpanded && habit.subhabits && (
+      {isExpanded && hasSubhabits && (
         <div className="border-t border-zinc-100 bg-zinc-50/30 divide-y divide-zinc-100">
-          {habit.subhabits.map((sub) => {
+          {activeSubhabits.map((sub) => {
             const isDone = !!doneMap[getDoneKey(habit.id, sub.id)];
             return (
               <div 

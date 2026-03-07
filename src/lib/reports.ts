@@ -76,7 +76,16 @@ export const computeHabitStatus = (
   doneMap: Record<string, boolean>
 ) => {
   const total = subhabitIds.length;
-  if (total === 0) return { doneCount: 0, total: 0, percent: 0, color: 'bg-zinc-200', textColor: 'text-zinc-400' };
+  if (total === 0) {
+    const isDone = !!doneMap[getDoneKey(habitId, "__main__")];
+    return { 
+      doneCount: isDone ? 1 : 0, 
+      total: 1, 
+      percent: isDone ? 100 : 0, 
+      color: isDone ? 'bg-green-500' : 'bg-red-500', 
+      textColor: isDone ? 'text-green-600' : 'text-red-600' 
+    };
+  }
 
   const doneCount = subhabitIds.filter(subId => doneMap[getDoneKey(habitId, subId)]).length;
   const percent = Math.round((doneCount / total) * 100);

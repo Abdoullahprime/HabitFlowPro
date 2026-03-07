@@ -16,6 +16,7 @@ export interface SubHabit {
   title: string;
   order: number;
   active: boolean;
+  archived?: boolean;
 }
 
 export interface Habit {
@@ -26,7 +27,23 @@ export interface Habit {
   order: number;
   createdAt: any;
   subhabits?: SubHabit[];
-  githubSync?: boolean;
+  archived?: boolean;
+}
+
+export interface Reminder {
+  id?: string;
+  uid: string;
+  targetType: "habit" | "subhabit";
+  targetId: string;
+  enabled: boolean;
+  frequency: "daily" | "weekly" | "bi-weekly" | "monthly" | "multiple-days";
+  time: string;
+  daysOfWeek?: number[];
+  dayOfMonth?: number;
+  specificDate?: string;
+  lastSentAt?: any;
+  createdAt: any;
+  updatedAt: any;
 }
 
 export interface Checkin {
@@ -69,15 +86,17 @@ export const toggleSubhabit = async (uid: string, date: string, habitId: string,
 export const getDoneKey = (habitId: string, subId: string) => `${habitId}_${subId}`;
 
 export const toggleAllSubhabitsForHabit = async (uid: string, date: string, habit: Habit, isDone: boolean) => {
-  if (!habit.subhabits) return;
-  
   const checkinId = getCheckinId(uid, date);
   const checkinRef = doc(db, "checkins", checkinId);
   
   const updates: Record<string, boolean> = {};
-  habit.subhabits.forEach(sub => {
-    updates[`done.${getDoneKey(habit.id, sub.id)}`] = isDone;
-  });
+  if (!habit.subhabits || habit.subhabits.length === 0) {
+    updates[`done.${getDoneKey(habit.id, "__main__")}`] = isDone;
+  } else {
+    habit.subhabits.forEach(sub => {
+      updates[`done.${getDoneKey(habit.id, sub.id)}`] = isDone;
+    });
+  }
   
   const snap = await getDoc(checkinRef);
   if (snap.exists()) {
@@ -87,9 +106,13 @@ export const toggleAllSubhabitsForHabit = async (uid: string, date: string, habi
     });
   } else {
     const doneMap: Record<string, boolean> = {};
-    habit.subhabits.forEach(sub => {
-      doneMap[getDoneKey(habit.id, sub.id)] = isDone;
-    });
+    if (!habit.subhabits || habit.subhabits.length === 0) {
+      doneMap[getDoneKey(habit.id, "__main__")] = isDone;
+    } else {
+      habit.subhabits.forEach(sub => {
+        doneMap[getDoneKey(habit.id, sub.id)] = isDone;
+      });
+    }
     await setDoc(checkinRef, {
       uid,
       date,
@@ -100,10 +123,19 @@ export const toggleAllSubhabitsForHabit = async (uid: string, date: string, habi
 };
 
 export const computeHabitStatus = (habit: Habit, doneMap: Record<string, boolean>) => {
-  if (!habit.subhabits || habit.subhabits.length === 0) return { done: 0, total: 0, color: 'bg-zinc-200' };
+  const activeSubhabits = habit.subhabits?.filter(sub => !sub.archived) || [];
   
-  const total = habit.subhabits.length;
-  const doneCount = habit.subhabits.filter(sub => doneMap[getDoneKey(habit.id, sub.id)]).length;
+  if (activeSubhabits.length === 0) {
+    const isDone = !!doneMap[getDoneKey(habit.id, "__main__")];
+    return { 
+      done: isDone ? 1 : 0, 
+      total: 1, 
+      color: isDone ? 'bg-green-500' : 'bg-red-500' 
+    };
+  }
+  
+  const total = activeSubhabits.length;
+  const doneCount = activeSubhabits.filter(sub => doneMap[getDoneKey(habit.id, sub.id)]).length;
   
   let color = 'bg-red-500';
   if (doneCount === total) {

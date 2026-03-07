@@ -150,7 +150,7 @@ export const MatrixAllReport: React.FC<MatrixAllReportProps> = ({ user, timezone
             <table className="w-full border-collapse">
               <thead>
                 <tr className="bg-zinc-50/50">
-                  <th className="sticky left-0 z-20 bg-zinc-50/50 p-4 text-left border-b border-r border-zinc-200 min-w-[160px] md:min-w-[240px]">
+                  <th className="sticky left-0 z-30 bg-zinc-50 p-4 text-left border-b border-r border-zinc-200 min-w-[160px] md:min-w-[240px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
                     <span className="text-xs font-black uppercase tracking-widest text-zinc-400">Habit / Day</span>
                   </th>
                   {days.map(day => (
@@ -170,7 +170,7 @@ export const MatrixAllReport: React.FC<MatrixAllReportProps> = ({ user, timezone
                       {/* Habit Row */}
                       <tr className="group hover:bg-zinc-50/30 transition-colors">
                         <td 
-                          className="sticky left-0 z-10 bg-white group-hover:bg-zinc-50/30 p-4 border-b border-r border-zinc-200 cursor-pointer"
+                          className="sticky left-0 z-20 bg-white group-hover:bg-zinc-50 p-4 border-b border-r border-zinc-200 cursor-pointer shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]"
                           onClick={() => toggleHabit(habit.id)}
                         >
                           <div className="flex items-center gap-2">
@@ -183,8 +183,14 @@ export const MatrixAllReport: React.FC<MatrixAllReportProps> = ({ user, timezone
                         {days.map(day => {
                           const dateKey = getDayKey(day);
                           const doneMap = checkins[dateKey] || {};
-                          const total = subhabits.length;
-                          const doneCount = subhabits.filter(s => doneMap[getDoneKey(habit.id, s.id)]).length;
+                          let total = subhabits.length;
+                          let doneCount = subhabits.filter(s => doneMap[getDoneKey(habit.id, s.id)]).length;
+                          
+                          if (total === 0) {
+                            total = 1;
+                            doneCount = doneMap[getDoneKey(habit.id, "__main__")] ? 1 : 0;
+                          }
+                          
                           const color = cellColorHabit(doneCount, total);
 
                           return (
@@ -208,7 +214,7 @@ export const MatrixAllReport: React.FC<MatrixAllReportProps> = ({ user, timezone
                             exit={{ opacity: 0, height: 0 }}
                             className="bg-zinc-50/20"
                           >
-                            <td className="sticky left-0 z-10 bg-zinc-50/20 p-4 pl-8 md:pl-10 border-b border-r border-zinc-200">
+                            <td className="sticky left-0 z-20 bg-zinc-50 p-4 pl-8 md:pl-10 border-b border-r border-zinc-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
                               <span className="text-[10px] md:text-xs font-medium text-zinc-500 truncate block">{sub.title}</span>
                             </td>
                             {days.map(day => {

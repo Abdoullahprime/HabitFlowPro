@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { User } from 'firebase/auth';
 import { getUserSettings, updateUserSettings } from '../lib/user';
 import { motion } from 'motion/react';
-import { ChevronLeft, Globe, Save, CheckCircle2, Github } from 'lucide-react';
+import { ChevronLeft, Globe, Save, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface SettingsPageProps {
@@ -15,8 +15,6 @@ export const SettingsPage = ({ user, onTimezoneChange }: SettingsPageProps) => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
-  const [githubToken, setGithubToken] = useState<string | undefined>();
-  const [githubUsername, setGithubUsername] = useState<string | undefined>();
 
   const timezones = Intl.supportedValuesOf('timeZone');
 
@@ -25,72 +23,11 @@ export const SettingsPage = ({ user, onTimezoneChange }: SettingsPageProps) => {
       const settings = await getUserSettings(user.uid);
       if (settings) {
         if (settings.timezone) setTimezone(settings.timezone);
-        setGithubToken(settings.githubToken);
-        setGithubUsername(settings.githubUsername);
       }
       setLoading(false);
     };
     fetchSettings();
   }, [user.uid]);
-
-  const handleConnectGithub = async () => {
-    try {
-      const response = await fetch('/api/auth/github/url');
-      const { url } = await response.json();
-      
-      const width = 600;
-      const height = 700;
-      const left = window.screenX + (window.outerWidth - width) / 2;
-      const top = window.screenY + (window.outerHeight - height) / 2;
-      
-      const authWindow = window.open(
-        url,
-        'github_oauth',
-        `width=${width},height=${height},left=${left},top=${top}`
-      );
-
-      if (!authWindow) {
-        alert('Please allow popups to connect GitHub');
-        return;
-      }
-
-      const handleMessage = async (event: MessageEvent) => {
-        if (event.data?.type === 'GITHUB_AUTH_SUCCESS') {
-          const token = event.data.token;
-          
-          // Fetch username
-          const userRes = await fetch('https://api.github.com/user', {
-            headers: { Authorization: `token ${token}` }
-          });
-          const userData = await userRes.json();
-          
-          await updateUserSettings(user.uid, { 
-            githubToken: token,
-            githubUsername: userData.login
-          });
-          
-          setGithubToken(token);
-          setGithubUsername(userData.login);
-          window.removeEventListener('message', handleMessage);
-        }
-      };
-
-      window.addEventListener('message', handleMessage);
-    } catch (error) {
-      console.error("GitHub connection error:", error);
-    }
-  };
-
-  const handleDisconnectGithub = async () => {
-    if (window.confirm("Disconnect GitHub account?")) {
-      await updateUserSettings(user.uid, { 
-        githubToken: "",
-        githubUsername: ""
-      });
-      setGithubToken(undefined);
-      setGithubUsername(undefined);
-    }
-  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -157,53 +94,6 @@ export const SettingsPage = ({ user, onTimezoneChange }: SettingsPageProps) => {
                 ))}
               </select>
             </div>
-          </div>
-        </section>
-
-        <section className="bg-white border border-zinc-200 rounded-3xl p-6 md:p-8 shadow-sm">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 bg-zinc-900 text-white rounded-xl flex items-center justify-center">
-              <Github size={20} />
-            </div>
-            <div>
-              <h2 className="font-bold text-lg">GitHub Integration</h2>
-              <p className="text-xs text-zinc-500">Sync your habits with GitHub activity.</p>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between p-4 bg-zinc-50 rounded-2xl border border-zinc-100">
-            {githubToken ? (
-              <>
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center">
-                    <CheckCircle2 size={16} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold">Connected as {githubUsername}</p>
-                    <p className="text-[10px] text-zinc-500 uppercase font-black tracking-widest">GitHub Sync Active</p>
-                  </div>
-                </div>
-                <button 
-                  onClick={handleDisconnectGithub}
-                  className="text-xs font-bold text-red-500 hover:text-red-600 transition-colors"
-                >
-                  Disconnect
-                </button>
-              </>
-            ) : (
-              <>
-                <div>
-                  <p className="text-sm font-bold text-zinc-400">Not Connected</p>
-                  <p className="text-[10px] text-zinc-500 uppercase font-black tracking-widest">Connect to enable sync</p>
-                </div>
-                <button 
-                  onClick={handleConnectGithub}
-                  className="bg-zinc-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-zinc-800 transition-all"
-                >
-                  Connect GitHub
-                </button>
-              </>
-            )}
           </div>
         </section>
 

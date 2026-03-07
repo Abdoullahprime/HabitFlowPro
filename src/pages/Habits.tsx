@@ -3,7 +3,8 @@ import { User } from 'firebase/auth';
 import { collection, query, where, onSnapshot, orderBy, addDoc, serverTimestamp, deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Habit, SubHabit } from '../lib/habits';
-import { LayoutDashboard, Plus, Trash2, ChevronRight, ChevronDown, Tag, Edit2, Check, X, Github } from 'lucide-react';
+import { LayoutDashboard, Plus, Trash2, ChevronRight, ChevronDown, Tag, Edit2, Check, X, Bell, Archive, ArchiveRestore } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 interface HabitsPageProps {
   user: User;
@@ -21,7 +22,7 @@ export const HabitsPage: React.FC<HabitsPageProps> = ({ user }) => {
   const [editTitle, setEditTitle] = useState('');
   const [editCategory, setEditCategory] = useState('');
   const [editSubTitle, setEditSubTitle] = useState('');
-  const [editGithubSync, setEditGithubSync] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
 
   useEffect(() => {
     const q = query(
@@ -94,15 +95,13 @@ export const HabitsPage: React.FC<HabitsPageProps> = ({ user }) => {
     setEditingHabitId(habit.id);
     setEditTitle(habit.title);
     setEditCategory(habit.category || 'Uncategorized');
-    setEditGithubSync(habit.githubSync || false);
   };
 
   const saveEdit = async (id: string) => {
     if (!editTitle.trim()) return;
     await updateDoc(doc(db, "habits", id), {
       title: editTitle,
-      category: editCategory || "Uncategorized",
-      githubSync: editGithubSync
+      category: editCategory || "Uncategorized"
     });
     setEditingHabitId(null);
   };
@@ -132,21 +131,28 @@ export const HabitsPage: React.FC<HabitsPageProps> = ({ user }) => {
     }
   };
 
-  const moveHabit = async (habit: Habit, direction: 'up' | 'down') => {
-    const category = habit.category || "Uncategorized";
-    const categoryHabits = habits.filter(h => (h.category || "Uncategorized") === category);
-    const index = categoryHabits.findIndex(h => h.id === habit.id);
-    
-    if (direction === 'up' && index === 0) return;
-    if (direction === 'down' && index === categoryHabits.length - 1) return;
+  const archiveHabit = async (id: string) => {
+    await updateDoc(doc(db, "habits", id), {
+      archived: true
+    });
+  };
 
-    const otherHabit = direction === 'up' ? categoryHabits[index - 1] : categoryHabits[index + 1];
-    
-    const currentOrder = habit.order || 0;
-    const otherOrder = otherHabit.order || 0;
+  const unarchiveHabit = async (id: string) => {
+    await updateDoc(doc(db, "habits", id), {
+      archived: false
+    });
+  };
 
-    await updateDoc(doc(db, "habits", habit.id), { order: otherOrder });
-    await updateDoc(doc(db, "habits", otherHabit.id), { order: currentOrder });
+  const archiveSubhabit = async (habitId: string, subId: string) => {
+    await updateDoc(doc(db, "habits", habitId, "subhabits", subId), {
+      archived: true
+    });
+  };
+
+  const unarchiveSubhabit = async (habitId: string, subId: string) => {
+    await updateDoc(doc(db, "habits", habitId, "subhabits", subId), {
+      archived: false
+    });
   };
 
   const moveCategory = async (category: string, direction: 'up' | 'down') => {
@@ -245,7 +251,9 @@ export const HabitsPage: React.FC<HabitsPageProps> = ({ user }) => {
     );
   }
 
-  const groupedHabits = habits.reduce((acc, habit) => {
+  const filteredHabits = habits.filter(h => !!h.archived === showArchived);
+
+  const groupedHabits = filteredHabits.reduce((acc, habit) => {
     const cat = habit.category || "Uncategorized";
     if (!acc[cat]) acc[cat] = [];
     acc[cat].push(habit);
@@ -254,9 +262,22 @@ export const HabitsPage: React.FC<HabitsPageProps> = ({ user }) => {
 
   return (
     <div className="max-w-3xl mx-auto py-12 px-4">
-      <header className="mb-12">
-        <h1 className="text-4xl font-black tracking-tight text-zinc-900">Manage Habits</h1>
-        <p className="text-zinc-500 font-medium mt-1">Configure your routines and categories.</p>
+      <header className="mb-12 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+        <div>
+          <h1 className="text-4xl font-black tracking-tight text-zinc-900">Manage Habits</h1>
+          <p className="text-zinc-500 font-medium mt-1">Configure your routines and categories.</p>
+        </div>
+        <button
+          onClick={() => setShowArchived(!showArchived)}
+          className={`flex items-center gap-2 px-4 py-2 rounded-2xl text-sm font-bold transition-all border-2 ${
+            showArchived 
+              ? 'bg-zinc-900 border-zinc-900 text-white' 
+              : 'bg-white border-zinc-100 text-zinc-400 hover:border-zinc-200'
+          }`}
+        >
+          {showArchived ? <ArchiveRestore size={18} /> : <Archive size={18} />}
+          {showArchived ? 'View Active' : 'View Archived'}
+        </button>
       </header>
 
       <div className="bg-white border border-zinc-200 rounded-3xl p-6 mb-12 shadow-sm">
@@ -355,20 +376,6 @@ export const HabitsPage: React.FC<HabitsPageProps> = ({ user }) => {
                                 placeholder="Category"
                               />
                             </div>
-                            <div className="flex items-center gap-2 mt-1">
-                              <button
-                                type="button"
-                                onClick={() => setEditGithubSync(!editGithubSync)}
-                                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                                  editGithubSync 
-                                    ? 'bg-zinc-900 text-white' 
-                                    : 'bg-zinc-100 text-zinc-400 hover:bg-zinc-200'
-                                }`}
-                              >
-                                <Github size={14} />
-                                GitHub Sync {editGithubSync ? 'On' : 'Off'}
-                              </button>
-                            </div>
                           </div>
                         ) : (
                           <button 
@@ -384,26 +391,7 @@ export const HabitsPage: React.FC<HabitsPageProps> = ({ user }) => {
                         )}
                       </div>
                       
-                      <div className="flex items-center gap-1 sm:border-l sm:border-zinc-100 sm:pl-4">
-                        <div className="flex items-center gap-0.5 mr-1 pr-1">
-                          <button 
-                            onClick={() => moveHabit(habit, 'up')}
-                            className="p-2 text-zinc-300 hover:text-zinc-600 hover:bg-zinc-50 rounded-xl transition-all active:bg-zinc-100"
-                            title="Move Up"
-                          >
-                            <ChevronDown className="rotate-180" size={18} />
-                          </button>
-                          <button 
-                            onClick={() => moveHabit(habit, 'down')}
-                            className="p-2 text-zinc-300 hover:text-zinc-600 hover:bg-zinc-50 rounded-xl transition-all active:bg-zinc-100"
-                            title="Move Down"
-                          >
-                            <ChevronDown size={18} />
-                          </button>
-                        </div>
-
-                        <div className="w-px h-6 bg-zinc-100 mx-1" />
-
+                      <div className="flex items-center gap-1 sm:border-l sm:border-zinc-100 sm:pl-4 ml-auto">
                         {editingHabitId === habit.id ? (
                           <>
                             <button 
@@ -421,6 +409,20 @@ export const HabitsPage: React.FC<HabitsPageProps> = ({ user }) => {
                           </>
                         ) : (
                           <>
+                            <Link 
+                              to={`/reminder/habit/${habit.id}`}
+                              className="p-2.5 text-zinc-300 hover:text-zinc-600 transition-colors active:bg-zinc-50 rounded-xl"
+                              title="Reminders"
+                            >
+                              <Bell size={20} />
+                            </Link>
+                            <button 
+                              onClick={() => habit.archived ? unarchiveHabit(habit.id) : archiveHabit(habit.id)}
+                              className="p-2.5 text-zinc-300 hover:text-zinc-600 transition-colors active:bg-zinc-50 rounded-xl"
+                              title={habit.archived ? "Unarchive" : "Archive"}
+                            >
+                              {habit.archived ? <ArchiveRestore size={20} /> : <Archive size={20} />}
+                            </button>
                             <button 
                               onClick={() => startEditing(habit)}
                               className="p-2.5 text-zinc-300 hover:text-zinc-600 transition-colors active:bg-zinc-50 rounded-xl"
@@ -441,9 +443,10 @@ export const HabitsPage: React.FC<HabitsPageProps> = ({ user }) => {
                     {expandedHabit === habit.id && (
                       <div className="px-4 pb-4 pt-2 border-t border-zinc-50 space-y-3">
                         <div className="space-y-2">
-                          {habit.subhabits?.map(sub => (
-                            <div key={sub.id} className="flex flex-col sm:flex-row sm:items-center justify-between py-3 px-4 bg-zinc-50 rounded-2xl text-sm font-medium text-zinc-600 group gap-3">
-                              <div className="flex-1 min-w-0">
+                          {habit.subhabits?.filter(sub => !!sub.archived === showArchived).map(sub => (
+                            <div key={sub.id} className="flex flex-col py-3 px-4 bg-zinc-50 rounded-2xl text-sm font-medium text-zinc-600 group gap-1">
+                              {/* Line 1: Title */}
+                              <div className="w-full min-w-0">
                                 {editingSubhabitId === sub.id ? (
                                   <input 
                                     autoFocus
@@ -456,37 +459,63 @@ export const HabitsPage: React.FC<HabitsPageProps> = ({ user }) => {
                                     }}
                                   />
                                 ) : (
-                                  <span className="block truncate">{sub.title}</span>
+                                  <span className="block truncate font-bold text-zinc-900">{sub.title}</span>
                                 )}
                               </div>
                               
-                              <div className="flex items-center gap-1 shrink-0">
-                                {editingSubhabitId === sub.id ? (
-                                  <>
-                                    <button onClick={() => saveSubhabitEdit(habit.id, sub.id)} className="p-2 text-emerald-500 hover:bg-emerald-100 rounded-xl transition-colors">
-                                      <Check size={18} />
-                                    </button>
-                                    <button onClick={() => setEditingSubhabitId(null)} className="p-2 text-zinc-400 hover:bg-zinc-200 rounded-xl transition-colors">
-                                      <X size={18} />
-                                    </button>
-                                  </>
-                                ) : (
-                                  <>
-                                    <button onClick={() => moveSubhabit(habit.id, sub, 'up')} className="p-2 text-zinc-300 hover:text-zinc-600 hover:bg-zinc-200 rounded-xl transition-all">
-                                      <ChevronDown className="rotate-180" size={16} />
-                                    </button>
-                                    <button onClick={() => moveSubhabit(habit.id, sub, 'down')} className="p-2 text-zinc-300 hover:text-zinc-600 hover:bg-zinc-200 rounded-xl transition-all">
-                                      <ChevronDown size={16} />
-                                    </button>
-                                    <div className="w-px h-4 bg-zinc-200 mx-1" />
-                                    <button onClick={() => startEditingSubhabit(sub)} className="p-2 text-zinc-300 hover:text-zinc-600 hover:bg-zinc-200 rounded-xl transition-all">
-                                      <Edit2 size={16} />
-                                    </button>
-                                    <button onClick={() => deleteSubhabit(habit.id, sub.id)} className="p-2 text-zinc-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all">
-                                      <Trash2 size={16} />
-                                    </button>
-                                  </>
-                                )}
+                              {/* Line 2: Controls */}
+                              <div className="flex items-center justify-between w-full mt-1 pt-1 border-t border-zinc-100/50">
+                                {/* Left: Sorting */}
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {editingSubhabitId !== sub.id && (
+                                    <>
+                                      <button onClick={() => moveSubhabit(habit.id, sub, 'up')} className="p-2 text-zinc-300 hover:text-zinc-600 hover:bg-zinc-200 rounded-xl transition-all">
+                                        <ChevronDown className="rotate-180" size={16} />
+                                      </button>
+                                      <button onClick={() => moveSubhabit(habit.id, sub, 'down')} className="p-2 text-zinc-300 hover:text-zinc-600 hover:bg-zinc-200 rounded-xl transition-all">
+                                        <ChevronDown size={16} />
+                                      </button>
+                                      <div className="w-px h-4 bg-zinc-200 mx-1" />
+                                    </>
+                                  )}
+                                </div>
+
+                                {/* Right: Actions */}
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {editingSubhabitId === sub.id ? (
+                                    <>
+                                      <button onClick={() => saveSubhabitEdit(habit.id, sub.id)} className="p-2 text-emerald-500 hover:bg-emerald-100 rounded-xl transition-colors">
+                                        <Check size={18} />
+                                      </button>
+                                      <button onClick={() => setEditingSubhabitId(null)} className="p-2 text-zinc-400 hover:bg-zinc-200 rounded-xl transition-colors">
+                                        <X size={18} />
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Link 
+                                        to={`/reminder/subhabit/${sub.id}`}
+                                        className="p-2 text-zinc-300 hover:text-zinc-600 hover:bg-zinc-200 rounded-xl transition-all"
+                                        title="Reminders"
+                                      >
+                                        <Bell size={16} />
+                                      </Link>
+                                      <button 
+                                        onClick={() => sub.archived ? unarchiveSubhabit(habit.id, sub.id) : archiveSubhabit(habit.id, sub.id)}
+                                        className="p-2 text-zinc-300 hover:text-zinc-600 hover:bg-zinc-200 rounded-xl transition-all"
+                                        title={sub.archived ? "Unarchive" : "Archive"}
+                                      >
+                                        {sub.archived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
+                                      </button>
+                                      <button onClick={() => startEditingSubhabit(sub)} className="p-2 text-zinc-300 hover:text-zinc-600 hover:bg-zinc-200 rounded-xl transition-all">
+                                        <Edit2 size={16} />
+                                      </button>
+                                      <button onClick={() => deleteSubhabit(habit.id, sub.id)} className="p-2 text-zinc-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all">
+                                        <Trash2 size={16} />
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
                               </div>
                             </div>
                           ))}

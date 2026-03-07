@@ -3,8 +3,6 @@ import { db } from "./firebase";
 
 export interface UserSettings {
   timezone: string;
-  githubToken?: string;
-  githubUsername?: string;
 }
 
 export const getUserSettings = async (uid: string): Promise<UserSettings | null> => {

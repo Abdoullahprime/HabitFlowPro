@@ -141,7 +141,7 @@ export const MatrixHabitsReport: React.FC<MatrixHabitsReportProps> = ({ user, ti
             <table className="w-full border-collapse">
               <thead>
                 <tr className="bg-zinc-50/50">
-                  <th className="sticky left-0 z-20 bg-zinc-50/50 p-4 text-left border-b border-r border-zinc-200 min-w-[160px] md:min-w-[240px]">
+                  <th className="sticky left-0 z-30 bg-zinc-50 p-4 text-left border-b border-r border-zinc-200 min-w-[160px] md:min-w-[240px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
                     <span className="text-xs font-black uppercase tracking-widest text-zinc-400">Habit / Day</span>
                   </th>
                   {days.map(day => (
@@ -157,14 +157,20 @@ export const MatrixHabitsReport: React.FC<MatrixHabitsReportProps> = ({ user, ti
 
                   return (
                     <tr key={habit.id} className="group hover:bg-zinc-50/30 transition-colors">
-                      <td className="sticky left-0 z-10 bg-white group-hover:bg-zinc-50/30 p-4 border-b border-r border-zinc-200">
+                      <td className="sticky left-0 z-20 bg-white group-hover:bg-zinc-50 p-4 border-b border-r border-zinc-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
                         <span className="font-bold text-xs md:text-sm text-zinc-900 truncate block">{habit.title}</span>
                       </td>
                       {days.map(day => {
                         const dateKey = getDayKey(day);
                         const doneMap = checkins[dateKey] || {};
-                        const total = subhabits.length;
-                        const doneCount = subhabits.filter(s => doneMap[getDoneKey(habit.id, s.id)]).length;
+                        let total = subhabits.length;
+                        let doneCount = subhabits.filter(s => doneMap[getDoneKey(habit.id, s.id)]).length;
+                        
+                        if (total === 0) {
+                          total = 1;
+                          doneCount = doneMap[getDoneKey(habit.id, "__main__")] ? 1 : 0;
+                        }
+                        
                         const color = cellColorHabit(doneCount, total);
 
                         return (

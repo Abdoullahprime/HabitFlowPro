@@ -1,5 +1,5 @@
 {
-  "name": "HabitFlow",
-  "description": "A minimalist habit tracker with real-time sync, calendar view, and push notifications.",
+  "name": "Habit Tracker",
+  "description": "A powerful habit tracking application with GitHub sync.",
   "requestFramePermissions": ["notifications"]
 }

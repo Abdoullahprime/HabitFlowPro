@@ -198,7 +198,7 @@ export const MatrixSubhabitsReport: React.FC<MatrixSubhabitsReportProps> = ({ us
             <table className="w-full border-collapse">
               <thead>
                 <tr className="bg-zinc-50/50">
-                  <th className="sticky left-0 z-20 bg-zinc-50/50 p-4 text-left border-b border-r border-zinc-200 min-w-[180px] md:min-w-[300px]">
+                  <th className="sticky left-0 z-30 bg-zinc-50 p-4 text-left border-b border-r border-zinc-200 min-w-[180px] md:min-w-[300px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
                     <span className="text-xs font-black uppercase tracking-widest text-zinc-400">Subhabit / Day</span>
                   </th>
                   {days.map(day => (
@@ -223,7 +223,7 @@ export const MatrixSubhabitsReport: React.FC<MatrixSubhabitsReportProps> = ({ us
                 ) : (
                   flattenedSubhabits.map(sub => (
                     <tr key={sub.id} className="group hover:bg-zinc-50/30 transition-colors">
-                      <td className="sticky left-0 z-10 bg-white group-hover:bg-zinc-50/30 p-4 border-b border-r border-zinc-200">
+                      <td className="sticky left-0 z-20 bg-white group-hover:bg-zinc-50 p-4 border-b border-r border-zinc-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
                         <div className="flex flex-col min-w-0">
                           <span className="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-0.5 truncate">{sub.parentTitle}</span>
                           <span className="font-bold text-xs md:text-sm text-zinc-900 truncate">{sub.title}</span>

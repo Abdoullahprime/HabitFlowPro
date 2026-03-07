@@ -275,27 +275,45 @@ export const CalendarReport: React.FC<CalendarReportProps> = ({ user, timezone }
                           </div>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:pl-16">
-                            {(habit.subhabits || []).map(sub => {
-                              const isDone = selectedDateCheckin[getDoneKey(habit.id, sub.id)];
-                              return (
-                                <div 
-                                  key={sub.id}
-                                  className={`
-                                    flex items-center gap-3 p-3 rounded-xl border transition-all
-                                    ${isDone 
-                                      ? 'bg-green-50/50 border-green-100 text-green-700' 
-                                      : 'bg-red-50/50 border-red-100 text-red-700'}
-                                  `}
-                                >
-                                  {isDone ? (
-                                    <CheckCircle2 size={16} className="shrink-0" />
-                                  ) : (
-                                    <Circle size={16} className="shrink-0 opacity-40" />
-                                  )}
-                                  <span className="text-sm font-bold truncate">{sub.title}</span>
-                                </div>
-                              );
-                            })}
+                            {(habit.subhabits && habit.subhabits.length > 0) ? (
+                              habit.subhabits.map(sub => {
+                                const isDone = selectedDateCheckin[getDoneKey(habit.id, sub.id)];
+                                return (
+                                  <div 
+                                    key={sub.id}
+                                    className={`
+                                      flex items-center gap-3 p-3 rounded-xl border transition-all
+                                      ${isDone 
+                                        ? 'bg-green-50/50 border-green-100 text-green-700' 
+                                        : 'bg-red-50/50 border-red-100 text-red-700'}
+                                    `}
+                                  >
+                                    {isDone ? (
+                                      <CheckCircle2 size={16} className="shrink-0" />
+                                    ) : (
+                                      <Circle size={16} className="shrink-0 opacity-40" />
+                                    )}
+                                    <span className="text-sm font-bold truncate">{sub.title}</span>
+                                  </div>
+                                );
+                              })
+                            ) : (
+                              <div 
+                                className={`
+                                  flex items-center gap-3 p-3 rounded-xl border transition-all
+                                  ${selectedDateCheckin[getDoneKey(habit.id, "__main__")]
+                                    ? 'bg-green-50/50 border-green-100 text-green-700' 
+                                    : 'bg-red-50/50 border-red-100 text-red-700'}
+                                `}
+                              >
+                                {selectedDateCheckin[getDoneKey(habit.id, "__main__")] ? (
+                                  <CheckCircle2 size={16} className="shrink-0" />
+                                ) : (
+                                  <Circle size={16} className="shrink-0 opacity-40" />
+                                )}
+                                <span className="text-sm font-bold truncate">Main Habit</span>
+                              </div>
+                            )}
                           </div>
                         </div>
                       );

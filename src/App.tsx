@@ -8,7 +8,9 @@ import {
 import { onAuthStateChanged, User, signOut } from 'firebase/auth';
 import { auth } from './lib/firebase';
 import { getUserSettings } from './lib/user';
+import { requestNotificationPermission } from './lib/notifications';
 import { TodayPage } from './pages/Today';
+import { HistoryPage } from './pages/History';
 import { LoginPage } from './pages/Login';
 import { LandingPage } from './pages/Landing';
 import { HabitsPage } from './pages/Habits';
@@ -19,6 +21,7 @@ import { MatrixHabitsReport } from './pages/reports/MatrixHabitsReport';
 import { MatrixSubhabitsReport } from './pages/reports/MatrixSubhabitsReport';
 import { ProfilePage } from './pages/Profile';
 import { SettingsPage } from './pages/Settings';
+import { ReminderSettings } from './pages/ReminderSettings';
 import { LogOut, CheckCircle2, Calendar, ListChecks, BarChart3, User as UserIcon } from 'lucide-react';
 import { NavLink, Link } from 'react-router-dom';
 
@@ -31,6 +34,7 @@ export default function App() {
     const unsub = onAuthStateChanged(auth, async (u) => {
       setUser(u);
       if (u) {
+        requestNotificationPermission(u.uid);
         const settings = await getUserSettings(u.uid);
         if (settings?.timezone) {
           setTimezone(settings.timezone);
@@ -111,6 +115,7 @@ export default function App() {
           <Routes>
             <Route path="/login" element={!user ? <LoginPage /> : <Navigate to="/today" />} />
             <Route path="/today" element={user ? <TodayPage user={user} timezone={timezone} /> : <Navigate to="/login" />} />
+            <Route path="/history" element={user ? <HistoryPage user={user} timezone={timezone} /> : <Navigate to="/login" />} />
             <Route path="/habits" element={user ? <HabitsPage user={user} /> : <Navigate to="/login" />} />
             <Route path="/reports" element={user ? <ReportsPage user={user} /> : <Navigate to="/login" />} />
             <Route path="/reports/calendar" element={user ? <CalendarReport user={user} timezone={timezone} /> : <Navigate to="/login" />} />
@@ -119,6 +124,7 @@ export default function App() {
             <Route path="/reports/matrix-subhabits" element={user ? <MatrixSubhabitsReport user={user} timezone={timezone} /> : <Navigate to="/login" />} />
             <Route path="/profile" element={user ? <ProfilePage user={user} /> : <Navigate to="/login" />} />
             <Route path="/settings" element={user ? <SettingsPage user={user} onTimezoneChange={setTimezone} /> : <Navigate to="/login" />} />
+            <Route path="/reminder/:type/:id" element={user ? <ReminderSettings user={user} /> : <Navigate to="/login" />} />
             <Route path="/" element={user ? <Navigate to="/today" /> : <LandingPage />} />
           </Routes>
         </main>
